@@ -2150,7 +2150,7 @@ const SYS={
 const SYM={
   gn:['Gniazdo','el','gn',''],gn2:['Gniazdo podwójne','el','gn','2'],gnh:['Gniazdo hermet. IP44','el','gn','H'],gn3:['Gniazdo siłowe 3F','el','gn','3F'],
   pl:['Punkt świetlny','el','lt',''],kk:['Kinkiet','el','kk',''],
-  la:['Łącznik','el','sw','1'],prz:['Przycisk / dzwonek','el','sw','P'],la2:['Łącznik podwójny','el','sw','2'],lsch:['Łącznik schodowy','el','sw','S'],
+  la:['Łącznik','el','sw','1'],prz:['Przycisk / dzwonek','el','sw','P'],la2:['Łącznik podwójny','el','sw','2'],lsch:['Łącznik schodowy','el','sw','S'],lrol:['Łącznik roletowy','el','sw','▲▼'],rol:['Roleta (napęd)','el','box','R','RL'],
   pu:['Puszka podtynkowa','el','dot','','P'],pug:['Puszka głęboka / elektroniczna','el','dot','','P'],pun:['Puszka natynkowa / hermetyczna','el','dot','','P'],pur:['Puszka rozgałęźna','el','dot','','P'],odb:['Odbiornik (płyta, piec…)','el','box','O'],rg:['Rozdzielnica','el','box','RG'],
   pir:['Czujka ruchu PIR','al','tri','PIR','C'],kon:['Kontaktron','al','box','K','K'],man:['Manipulator','al','box','MAN','M'],syg:['Sygnalizator','al','box','SYG','S'],cen:['Centrala alarmowa','al','box','CA','CA'],eks:['Ekspander / moduł Satel','al','box','EKS','E'],
   dym:['Czujka dymu','pz','circ','D','D'],ciep:['Czujka ciepła','pz','circ','T','T'],rop:['ROP (przycisk)','pz','box','R','R'],sp:['Sygnalizator ppoż.','pz','box','SP','SP'],cpp:['Centrala ppoż.','pz','box','CSP','CSP'],
@@ -2208,6 +2208,8 @@ function symDraw(t,c){ // rysunek w jednostkach (ok. -1..1), c = kolor
     case 'pug': return `<circle r="0.62" ${W}/><circle r="0.38" ${N} stroke-width="0.09"/><circle r="0.16" ${F}/>`;
     case 'pun': return `<rect x="-0.55" y="-0.55" width="1.1" height="1.1" rx="0.1" ${W}/><circle r="0.2" ${F}/>`;
     case 'pur': return `<circle r="0.42" ${F}/><line x1="-0.75" y1="0" x2="0.75" y2="0" ${S}/><line x1="0" y1="-0.75" x2="0" y2="0.75" ${S}/>`;
+    case 'rol': return box(2.2,1.6)+`<line x1="-1.1" y1="-0.4" x2="1.1" y2="-0.4" ${S}/><line x1="-0.85" y1="0" x2="0.35" y2="0" ${S}/><line x1="-0.85" y1="0.35" x2="0.35" y2="0.35" ${S}/><path d="M0.7 -0.05 l0.22 0.3 h-0.44 Z M0.7 0.6 l0.22 -0.3 h-0.44 Z" ${F}/>`;
+    case 'lrol': return `<rect x="-0.8" y="-0.95" width="1.6" height="1.9" rx="0.15" ${W}/><path d="M0 -0.7 L0.42 -0.15 H-0.42 Z M0 0.7 L0.42 0.15 H-0.42 Z" ${F}/>`;
     case 'odb': return box(1.8,1.3)+tx(0,0,'M',0.8);
     case 'rg': return box(2.2,1.3)+`<path d="M-1.1 0.65 L1.1 -0.65 L1.1 0.65 Z" ${F}/>`;
     case 'pir': return `<path d="M-0.35 -0.35 L1.15 -1.15 M-0.35 0.35 L1.15 1.15" ${N} stroke-dasharray="0.25 0.18"/><path d="M0.55 -0.55 A0.78 0.78 0 0 1 0.55 0.55" ${N}/><path d="M0.95 -0.95 A1.34 1.34 0 0 1 0.95 0.95" ${N} stroke-dasharray="0.25 0.18"/><rect x="-0.55" y="-0.4" width="0.55" height="0.8" rx="0.08" ${W}/>`; // patrzy w prawo (obrót m.rot)
