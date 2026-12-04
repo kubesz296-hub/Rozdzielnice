@@ -910,7 +910,7 @@ function renderBoard(L){
   $('warnBox').innerHTML=w.length?`<div class="card"><h3>Uwagi</h3><ul class="warns">${w.map(x=>`<li class="${x[0]}">${esc(x[1])}</li>`).join('')}</ul></div>`:'';
 }
 // ---------- ZŁĄCZKI (listwy zaciskowe / „zugi”) ----------
-const ZL_Z=[['','—'],['L','L (faza)'],['L1','L1'],['L2','L2'],['L3','L3'],['N','N'],['PE','PE'],['+','+ (DC)'],['-','− (DC)'],['S','sygnał / sterowanie'],['R','rezerwa']];
+const ZL_Z=[['','—'],['L','L (faza)'],['L1','L1'],['L2','L2'],['L3','L3'],['N','N'],['PE','PE'],['L▲','L ▲ góra (roleta)'],['L▼','L ▼ dół (roleta)'],['+','+ (DC)'],['-','− (DC)'],['S','sygnał / sterowanie'],['R','rezerwa']];
 const zlCls=z=>z==='N'?'N':z==='PE'?'PE':/^L/.test(z||'')?'L':(z==='S'||z==='+'||z==='-')?'S':'';
 const ZLS=()=>{const B=curB();if(!Array.isArray(B.zl))B.zl=[];return B.zl;};
 const zlNums=x=>{const a=[],st=+x.start||1;for(let i=0;i<(+x.n||0);i++)a.push(st+i);return a;};
@@ -918,7 +918,10 @@ const zlT=(x,k)=>(x.t&&x.t[k])||{};
 const zlUsed=t=>!!(t.d||t.c||t.o||t.z||t.br||(t.zz&&t.zz.some(Boolean)));
 const zlPer=x=>Math.max(1,Math.min(4,+x.per||1));
 const zlZ=(t,per)=>{const a=(t.zz?t.zz.slice():[t.z||'']).slice(0,per);while(a.length<per)a.push('');return a;};
-function zlDesc(t){const it=t.o&&byId(t.o);return t.d||(it?(it.name||KIND[it.kind].n):'');}
+function zlMark(id){if(!id)return null;for(const pl of plans()){const m=(pl.marks||[]).find(q=>q.id===id);if(m)return {pl,m};}return null;}
+const zlMkName=m=>{const sy=SYM[m.t];return ((m.lab?m.lab+' – ':'')+(sy?sy[0]:'')+(m.note?' ('+m.note+')':'')).trim();};
+function zlDesc(t){const it=t.o&&byId(t.o),r=zlMark(t.r);return t.d||(r?zlMkName(r.m):'')||(it?(it.name||KIND[it.kind].n):'');}
+function zlOfMark(id){const r=[];P.boards.forEach(b=>(b.zl||[]).forEach(x=>zlNums(x).forEach(k=>{if(((x.t||{})[k]||{}).r===id)r.push((P.boards.length>1?b.name+' ':'')+x.name+':'+k);})));return r.join(', ');}
 function zlObw(t){const it=t.o&&byId(t.o);return it?C.lab[it.id]:'';}
 function zlOfItem(id){const r=[];ZLS().forEach(x=>zlNums(x).forEach(k=>{if(zlT(x,k).o===id)r.push(x.name+':'+k);}));return r.join(', ');}
 function renderZl(){
@@ -927,7 +930,7 @@ function renderZl(){
   L.forEach((x,i)=>{
     const used=zlNums(x).filter(k=>zlUsed(zlT(x,k))).length;
     h+=`<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(x.name)}</b><span class="mut" style="flex:1">${esc(x.desc||'')} · ${used}/${x.n} zajęte</span><button class="btn sm" data-zle="${i}">⚙ Listwa</button></div>
-     <div class="zls">${zlNums(x).map(k=>{const t=zlT(x,k),d=zlDesc(t),o=zlObw(t);
+     <div class="zls">${zlNums(x).map(k=>{const t=zlT(x,k),rm=!t.d&&zlMark(t.r),d=rm?(rm.m.lab||SYM[rm.m.t][0]):zlDesc(t),o=zlObw(t);
        const per=zlPer(x),zs=zlZ(t,per);
        return `<div class="zlt ${per>1?'':zlCls(t.z)} ${zlUsed(t)?'':'em'} ${t.br?'br':''}" ${per>1?`style="width:${per*34}px"`:''} data-zlt="${i}:${k}"><b>${k}</b>${per>1?`<div class="zsb">${zs.map(z=>`<span class="${zlCls(z)}">${esc(z)||'&nbsp;'}</span>`).join('')}</div>`:t.z?`<small>${esc(t.z)}</small>`:''}${t.c?`<small><b>${esc(t.c)}</b></small>`:''}${d?`<span>${esc(d.slice(0,22))}</span>`:''}${o?`<small>${esc(o)}</small>`:''}</div>`;}).join('')}</div></div>`;
   });
@@ -968,21 +971,25 @@ function zlTDlg(i,k){
    <div class="g2"><div class="f"><label>Nr / opis kabla</label><input id="ztC" value="${esc(t.c||'')}" placeholder="np. 31, 40.1, YDY 3×1,5"></div>
    ${per>1?'</div>':`<div class="f"><label>Żyła</label><select id="ztZ">${ZL_Z.map(([v,n])=>`<option value="${v}" ${v===(t.z||'')?'selected':''}>${n}</option>`).join('')}</select></div></div>`}
    ${per>1?`<div class="f"><label>Żyły na ${per} złączkach tego numeru (od lewej)</label><div style="display:grid;grid-template-columns:repeat(${per},1fr);gap:6px">${zlZ(t,per).map((z,j)=>`<select data-zz="${j}">${ZL_Z.map(([v,n])=>`<option value="${v}" ${v===z?'selected':''}>${n}</option>`).join('')}</select>`).join('')}</div></div>`:''}
+   <div class="f"><label>Element z rzutu (np. roleta, lampa)</label><select id="ztR"><option value="">— brak —</option>${plans().map(pl=>{const ms=(pl.marks||[]).filter(m=>SYM[m.t]).slice().sort((a,b)=>(a.t==='rol'?0:1)-(b.t==='rol'?0:1)||String(SYM[a.t][1]).localeCompare(SYM[b.t][1])||String(a.lab||'').localeCompare(String(b.lab||''),'pl',{numeric:true}));return ms.length?`<optgroup label="${esc(pl.name)}">${ms.map(m=>`<option value="${m.id}" ${m.id===t.r?'selected':''}>${esc(zlMkName(m))}</option>`).join('')}</optgroup>`:'';}).join('')}</select></div>
    <div class="f"><label>Z obwodu (zabezpieczenie)</label><select id="ztO"><option value="">— brak —</option>${its.map(it=>`<option value="${it.id}" ${it.id===t.o?'selected':''}>${esc(C.lab[it.id]+' '+rating(it)+' – '+(it.name||KIND[it.kind].n))}</option>`).join('')}</select></div>
    <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="ztB" ${t.br?'checked':''} style="width:22px;height:22px">Mostek z następną złączką</label>
    <div class="f"><label>Uwagi</label><input id="ztN" value="${esc(t.n||'')}" placeholder="np. przez stycznik K1, zapas"></div>
-   ${max>1&&per===1?`<div class="f"><label>Wypełnij od razu kolejne zaciski tym samym kablem</label><select id="ztM"><option value="0">nie – tylko ten zacisk</option><option value="2">2 zaciski: L, N</option><option value="3">3 zaciski: L, N, PE</option>${max>=5?'<option value="5">5 zacisków: L1, L2, L3, N, PE</option>':''}<option value="x">kilka zacisków bez żył (sterowanie)…</option></select></div>`:''}
+   ${max>1&&per===1?`<div class="f"><label>Wypełnij od razu kolejne zaciski tym samym kablem</label><select id="ztM"><option value="0">nie – tylko ten zacisk</option><option value="2">2 zaciski: L, N</option><option value="3">3 zaciski: L, N, PE</option>${max>=4?'<option value="rol">4 zaciski roleta: ▲, ▼, N, PE</option>':''}${max>=5?'<option value="5">5 zacisków: L1, L2, L3, N, PE</option>':''}<option value="x">kilka zacisków bez żył (sterowanie)…</option></select></div>`:''}
    <div class="bar"><button class="btn p" id="ztOk">Zapisz</button><button class="btn" id="ztNo">Anuluj</button>${zlUsed(t)?'<button class="btn d" id="ztX">Wyczyść</button>':''}${max>1?'<button class="btn" id="ztNx">Zapisz i następny ▶</button>':''}</div>`;
   $('ov').classList.add('on');
   $('ztNo').onclick=closeDlg;
   if($('ztX'))$('ztX').onclick=()=>{delete x.t[k];save();closeDlg();renderZl();renderPrint();};
-  const put=()=>{const zz=per>1?[...$('dlg').querySelectorAll('[data-zz]')].map(e=>e.value):null;const b={d:$('ztD').value.trim(),c:$('ztC').value.trim(),z:per>1?'':$('ztZ').value,zz:zz&&zz.some(Boolean)?zz:null,o:$('ztO').value,n:$('ztN').value.trim(),br:$('ztB').checked};
+  const put=()=>{const zz=per>1?[...$('dlg').querySelectorAll('[data-zz]')].map(e=>e.value):null;const b={d:$('ztD').value.trim(),c:$('ztC').value.trim(),z:per>1?'':$('ztZ').value,zz:zz&&zz.some(Boolean)?zz:null,o:$('ztO').value,r:$('ztR').value,n:$('ztN').value.trim(),br:$('ztB').checked};
     Object.keys(b).forEach(q=>{if(!b[q])delete b[q];});
     let m=$('ztM')?$('ztM').value:'0';let zs=null;
-    if(m==='2')zs=['L','N'];else if(m==='3')zs=['L','N','PE'];else if(m==='5')zs=['L1','L2','L3','N','PE'];
+    if(m==='rol')zs=['L▲','L▼','N','PE'];else if(m==='2')zs=['L','N'];else if(m==='3')zs=['L','N','PE'];else if(m==='5')zs=['L1','L2','L3','N','PE'];
     else if(m==='x'){const q=+prompt('Ile kolejnych zacisków (razem z tym)?','4');if(q>1)zs=Array(Math.min(q,max)).fill(b.z||'S');}
     if(zs){zs.slice(0,max).forEach((z,j)=>{const c={...b,z};if(j<zs.length-1&&b.br)c.br=true;else if(j)delete c.br;x.t[k+j]=c;});return zs.slice(0,max).length;}
     if(Object.keys(b).length)x.t[k]=b;else delete x.t[k];return 1;};
+  $('ztR').onchange=()=>{const r=zlMark($('ztR').value);if(!r)return;const m=r.m;
+    if(!$('ztO').value&&m.obw&&[...$('ztO').options].some(o=>o.value===m.obw))$('ztO').value=m.obw;
+    if(m.t==='rol'&&$('ztM')&&[...$('ztM').options].some(o=>o.value==='rol'))$('ztM').value='rol';};
   $('ztOk').onclick=()=>{put();save();closeDlg();renderZl();renderPrint();};
   if($('ztNx'))$('ztNx').onclick=()=>{const n=put();save();renderZl();renderPrint();const nk=k+n;if(zlNums(x).includes(nk))zlTDlg(i,nk);else closeDlg();};
   setTimeout(()=>{try{$('ztD').focus();}catch(e){}},50);
@@ -2824,7 +2831,8 @@ function mkDlg(m){
   const ampOpts=P.ampio?refOptions(m.amp||'',()=>true):'';
   const E={cab:JSON.parse(JSON.stringify(m.cab||[])),ph:(m.ph||[]).slice(),wr:m.wr?JSON.parse(JSON.stringify(m.wr)):alDef(m.t)};
   const isBox=()=>BOX_T.includes($('mkT').value);
-  $('dlg').innerHTML=`<h3>${esc(sy[0])}${m.lab?' '+esc(m.lab):''}</h3>
+  const zlm=zlOfMark(m.id);
+  $('dlg').innerHTML=`<h3>${esc(sy[0])}${m.lab?' '+esc(m.lab):''}</h3>${zlm?`<p class="mut" style="margin-top:-4px">🔌 Na złączkach: <b>${esc(zlm)}</b></p>`:''}
    <div class="f"><label>Symbol</label><select id="mkT">${[sy[1]].map(k=>`<optgroup label="${SYS[k].n}">${Object.keys(SYM).filter(t=>SYM[t][1]===k).map(t=>`<option value="${t}" ${t===m.t?'selected':''}>${SYM[t][0]}</option>`).join('')}</optgroup>`).join('')}</select></div>
    <div class="f" id="mkObwW"><label>Obwód</label><select id="mkO"><option value="">— bez obwodu —</option>${circList().map(i=>`<option value="${i.id}" ${i.id===m.obw?'selected':''}>${esc(C.glab[i.id]+' '+(i.name||'')+' '+rating(i))}</option>`).join('')}</select></div>
    <div class="g2"><div class="f"><label>Etykieta</label><input id="mkL" value="${esc(m.lab)}" placeholder="np. P3, adres pętli 1/12"></div>
