@@ -92,6 +92,12 @@ textarea.json{font-family:monospace;font-size:12px;height:140px}
 .strip .c .nm{font-size:6pt}
 .cut{font-size:9px;color:#555;margin-bottom:1mm}
 table.tb{border-collapse:collapse;width:100%;font-size:10pt}
+.zls{display:flex;flex-wrap:wrap;gap:3px;margin:6px 0 4px}
+.zlt{width:46px;min-height:74px;border:1px solid #9ca3af;border-radius:4px;background:#e5e7eb;display:flex;flex-direction:column;align-items:center;padding:2px 1px;font-size:10.5px;line-height:1.15;text-align:center;cursor:pointer;overflow:hidden;word-break:break-word;border-top-width:5px}
+.zlt b{font-size:13px}.zlt.N{border-top-color:#2563eb;background:#dbeafe}.zlt.PE{border-top-color:#16a34a;background:repeating-linear-gradient(135deg,#fef08a 0 6px,#bbf7d0 6px 12px)}
+.zlt.L{border-top-color:#6b7280}.zlt.S{border-top-color:#f59e0b;background:#fef3c7}.zlt.em{background:#f9fafb;color:#9ca3af;border-style:dashed}
+.zlt.br{box-shadow:inset 0 -4px 0 #2563eb}
+.zlt small{display:block;color:#374151;font-size:9.5px}
 table.tb th,table.tb td{border:1px solid #000;padding:2px 4px;text-align:left;vertical-align:top}
 table.tb th{background:#eee}
 .sch svg{width:100%;height:auto}
@@ -333,6 +339,7 @@ body.plfs #plVP{position:fixed;inset:0;height:auto;min-height:0;z-index:15;borde
       <button class="btn p" data-mv="e">Edytuj</button>
       <button class="btn" data-mv="x">✕</button>
     </div>
+    <div class="card" id="zlCard"></div>
   </section>
 
   <!-- OBWODY -->
@@ -465,7 +472,7 @@ body.plfs #plVP{position:fixed;inset:0;height:auto;min-height:0;z-index:15;borde
         <div class="f"><label>Szer. modułu (mm)</label>
           <select id="pModW"><option>17.5</option><option>18</option></select></div>
         <div class="f"><label>Drukuj</label>
-          <select id="pWhat"><option value="all">Wszystko</option><option value="strip">Tylko opis listwy</option><option value="tab">Tylko tabela</option><option value="sch">Tylko schemat</option></select></div>
+          <select id="pWhat"><option value="all">Wszystko</option><option value="strip">Tylko opis listwy</option><option value="tab">Tylko tabela</option><option value="sch">Tylko schemat</option><option value="zl">Tylko złączki</option></select></div>
         <div class="f"><label>&nbsp;</label><button class="btn p" style="width:100%" id="bPrint">🖨 Drukuj / PDF</button></div>
       </div>
       <p class="mut" style="margin:0">W oknie drukowania wybierz „Zapisz jako PDF”. Drukuj w skali 100% (bez dopasowania do strony), wtedy paski mają dokładną szerokość modułów.</p>
@@ -487,8 +494,8 @@ body.plfs #plVP{position:fixed;inset:0;height:auto;min-height:0;z-index:15;borde
       </div>
       <div id="dBoardSet">
       <div class="g2">
-        <div class="f"><label>Modułów w rzędzie</label><select id="dMpr"><option>12</option><option>14</option><option>18</option><option>24</option></select></div>
-        <div class="f"><label>Liczba rzędów tablicy</label><select id="dRows"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+        <div class="f"><label>Modułów w rzędzie</label><select id="dMpr"><option>12</option><option>14</option><option>18</option><option>24</option><option>36</option></select></div>
+        <div class="f"><label>Liczba rzędów tablicy</label><select id="dRows"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
       </div>
       <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:10px"><input type="checkbox" id="dComb" checked style="width:22px;height:22px;flex:none"><span>Szyna grzebieniowa 3F – fazy na zmianę wg pozycji (L1, L2, L3…)<br><small class="mut">Wyłącz, jeśli fazy łączysz przewodami i chcesz je ustawiać ręcznie.</small></span></label>
       <div class="g2">
@@ -578,8 +585,8 @@ function defMods(k,poles){
   if(k==='spd')return 4;
   return 1;
 }
-const BK=['items','layout','mpr','rows','manual','modW','kj','rcdMax','rcdMin','note'];
-function newBoard(name,desc){return {id:uid(),name:name||'RG',desc:desc||'',feed:'',items:[],layout:[],mpr:12,rows:3,manual:false,modW:'17.5',note:''};}
+const BK=['items','layout','mpr','rows','manual','modW','kj','rcdMax','rcdMin','note','zl'];
+function newBoard(name,desc){return {id:uid(),name:name||'RG',desc:desc||'',feed:'',items:[],layout:[],mpr:12,rows:3,manual:false,modW:'17.5',note:'',zl:[]};}
 function bOf(p){return p.boards.find(b=>b.id===p.curB)||p.boards[0];}
 function attachP(p){
   if(!Array.isArray(p.boards)||!p.boards.length){
@@ -587,7 +594,7 @@ function attachP(p){
     BK.forEach(k=>{if(Object.prototype.hasOwnProperty.call(p,k)){if(p[k]!==undefined)b[k]=p[k];delete p[k];}});
     p.boards=[b];p.curB=b.id;
   }else BK.forEach(k=>{if(Object.prototype.hasOwnProperty.call(p,k)&&Object.getOwnPropertyDescriptor(p,k).value!==undefined)delete p[k];});
-  p.boards.forEach(b=>{b.items=b.items||[];b.layout=b.layout||[];if(!b.mpr)b.mpr=12;if(!b.rows)b.rows=3;});
+  p.boards.forEach(b=>{b.items=b.items||[];b.layout=b.layout||[];if(!b.mpr)b.mpr=12;if(!b.rows)b.rows=3;if(!Array.isArray(b.zl))b.zl=[];});
   if(!p.boards.some(b=>b.id===p.curB))p.curB=p.boards[0].id;
   BK.forEach(k=>Object.defineProperty(p,k,{get(){return bOf(p)[k];},set(v){bOf(p)[k]=v;},configurable:true,enumerable:false}));
   return p;
@@ -894,12 +901,94 @@ function renderBoard(L){
     for(let i=used;i<M;i++)h+=`<div class="mod empty"></div>`;
     h+='</div></div>';
   }
-  $('board').innerHTML=h;
+  $('board').innerHTML=h;renderZl();
   $('mvbar').classList.toggle('on',!!SEL&&!!byId(SEL));
   const mx=Math.max(L.L1,L.L2,L.L3,0.01);
   $('loads').innerHTML=['L1','L2','L3'].map(k=>`<div class="load"><div class="mut">${k}</div><div class="v">${L[k].toFixed(1)} kW</div><div class="lbarbg"><div class="lbar" style="width:${L[k]/mx*100}%"></div></div></div>`).join('');
   const w=warnings();
   $('warnBox').innerHTML=w.length?`<div class="card"><h3>Uwagi</h3><ul class="warns">${w.map(x=>`<li class="${x[0]}">${esc(x[1])}</li>`).join('')}</ul></div>`:'';
+}
+// ---------- ZŁĄCZKI (listwy zaciskowe / „zugi”) ----------
+const ZL_Z=[['','—'],['L','L (faza)'],['L1','L1'],['L2','L2'],['L3','L3'],['N','N'],['PE','PE'],['+','+ (DC)'],['-','− (DC)'],['S','sygnał / sterowanie'],['R','rezerwa']];
+const zlCls=z=>z==='N'?'N':z==='PE'?'PE':/^L/.test(z||'')?'L':(z==='S'||z==='+'||z==='-')?'S':'';
+const ZLS=()=>{const B=curB();if(!Array.isArray(B.zl))B.zl=[];return B.zl;};
+const zlNums=x=>{const a=[],st=+x.start||1;for(let i=0;i<(+x.n||0);i++)a.push(st+i);return a;};
+const zlT=(x,k)=>(x.t&&x.t[k])||{};
+const zlUsed=t=>!!(t.d||t.c||t.o||t.z||t.br);
+function zlDesc(t){const it=t.o&&byId(t.o);return t.d||(it?(it.name||KIND[it.kind].n):'');}
+function zlObw(t){const it=t.o&&byId(t.o);return it?C.lab[it.id]:'';}
+function zlOfItem(id){const r=[];ZLS().forEach(x=>zlNums(x).forEach(k=>{if(zlT(x,k).o===id)r.push(x.name+':'+k);}));return r.join(', ');}
+function renderZl(){
+  const el=$('zlCard');if(!el)return;const L=ZLS();
+  let h=`<h3>🔌 Złączki (listwy zaciskowe)</h3><p class="mut" style="margin-top:0">Dotknij zacisku i wpisz, co jest podłączone – opis, numer kabla, obwód.</p>`;
+  L.forEach((x,i)=>{
+    const used=zlNums(x).filter(k=>zlUsed(zlT(x,k))).length;
+    h+=`<div style="border-top:1px solid var(--line);padding-top:8px;margin-top:8px"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:16px">${esc(x.name)}</b><span class="mut" style="flex:1">${esc(x.desc||'')} · ${used}/${x.n} zajęte</span><button class="btn sm" data-zle="${i}">⚙ Listwa</button></div>
+     <div class="zls">${zlNums(x).map(k=>{const t=zlT(x,k),d=zlDesc(t),o=zlObw(t);
+       return `<div class="zlt ${zlCls(t.z)} ${zlUsed(t)?'':'em'} ${t.br?'br':''}" data-zlt="${i}:${k}"><b>${k}</b>${t.z?`<small>${esc(t.z)}</small>`:''}${t.c?`<small><b>${esc(t.c)}</b></small>`:''}${d?`<span>${esc(d.slice(0,22))}</span>`:''}${o?`<small>${esc(o)}</small>`:''}</div>`;}).join('')}</div></div>`;
+  });
+  if(!L.length)h+=`<p class="mut">Brak listew na tej tablicy.</p>`;
+  h+=`<div class="bar"><button class="btn sm p" id="zlAdd">+ Listwa złączek</button>${L.length?'<button class="btn sm" id="zlPr">🖨 Wydruk złączek</button>':''}</div>`;
+  el.innerHTML=h;
+  $('zlAdd').onclick=()=>zlCfgDlg(-1);
+  if($('zlPr'))$('zlPr').onclick=()=>{$('pWhat').value='zl';tab('print');renderPrint();};
+  el.querySelectorAll('[data-zle]').forEach(b=>b.onclick=()=>zlCfgDlg(+b.dataset.zle));
+  el.querySelectorAll('[data-zlt]').forEach(b=>b.onclick=()=>{const [i,k]=b.dataset.zlt.split(':');zlTDlg(+i,+k);});
+}
+function zlCfgDlg(i){
+  const L=ZLS(),nw=i<0;const x=nw?{id:uid(),name:'X'+(L.length+1),desc:'',n:24,start:L.length?Math.max(...L.map(z=>(+z.start||1)+(+z.n||0))):1,t:{}}:L[i];
+  $('dlg').innerHTML=`<h3>${nw?'Nowa listwa złączek':'Listwa '+esc(x.name)}</h3>
+   <div class="g2"><div class="f"><label>Nazwa</label><input id="zlN" value="${esc(x.name)}" placeholder="X1"></div>
+   <div class="f"><label>Opis</label><input id="zlD" value="${esc(x.desc||'')}" placeholder="np. obwody gniazd, góra"></div></div>
+   <div class="g2"><div class="f"><label>Ile zacisków</label><input id="zlC" type="number" inputmode="numeric" min="1" max="200" value="${x.n}"></div>
+   <div class="f"><label>Numer pierwszego</label><input id="zlS" type="number" inputmode="numeric" min="0" value="${x.start||1}"></div></div>
+   <p class="mut" style="margin-top:0">Numeracja jak na złączkach (np. druga listwa zaczyna się od 35).</p>
+   <div class="bar"><button class="btn p" id="zlOk">Zapisz</button><button class="btn" id="zlNo">Anuluj</button>${nw?'':`<button class="btn d" id="zlDel">Usuń listwę</button>`}${!nw&&i>0?'<button class="btn" id="zlUp">▲ wyżej</button>':''}</div>`;
+  $('ov').classList.add('on');
+  $('zlNo').onclick=closeDlg;
+  $('zlOk').onclick=()=>{const n=Math.max(1,Math.min(200,+$('zlC').value||1)),st=Math.max(0,+$('zlS').value||0);
+    const lost=zlNums(x).filter(k=>(k<st||k>=st+n)&&zlUsed(zlT(x,k)));
+    if(lost.length&&!confirm(`Zaciski ${lost.join(', ')} mają opisy i znikną. Kontynuować?`))return;
+    lost.forEach(k=>delete x.t[k]);
+    x.name=$('zlN').value.trim()||x.name;x.desc=$('zlD').value.trim();x.n=n;x.start=st;if(nw)L.push(x);save();closeDlg();renderZl();renderPrint();};
+  if($('zlDel'))$('zlDel').onclick=()=>{if(!confirm('Usunąć listwę '+x.name+' razem z opisami?'))return;L.splice(i,1);save();closeDlg();renderZl();renderPrint();};
+  if($('zlUp'))$('zlUp').onclick=()=>{L.splice(i-1,0,L.splice(i,1)[0]);save();closeDlg();renderZl();};
+}
+function zlTDlg(i,k){
+  const x=ZLS()[i];if(!x)return;x.t=x.t||{};const t=zlT(x,k);
+  const its=P.layout.flat().map(byId).filter(Boolean);
+  const max=zlNums(x).filter(q=>q>=k).length;
+  $('dlg').innerHTML=`<h3>Złączka ${esc(x.name)}:${k}</h3>
+   <div class="f"><label>Co jest podpięte</label><input id="ztD" value="${esc(t.d||'')}" placeholder="np. Lampa 2, Lustro WC, gniazda kuchnia"></div>
+   <div class="g2"><div class="f"><label>Nr / opis kabla</label><input id="ztC" value="${esc(t.c||'')}" placeholder="np. 31, 40.1, YDY 3×1,5"></div>
+   <div class="f"><label>Żyła</label><select id="ztZ">${ZL_Z.map(([v,n])=>`<option value="${v}" ${v===(t.z||'')?'selected':''}>${n}</option>`).join('')}</select></div></div>
+   <div class="f"><label>Z obwodu (zabezpieczenie)</label><select id="ztO"><option value="">— brak —</option>${its.map(it=>`<option value="${it.id}" ${it.id===t.o?'selected':''}>${esc(C.lab[it.id]+' '+rating(it)+' – '+(it.name||KIND[it.kind].n))}</option>`).join('')}</select></div>
+   <label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="ztB" ${t.br?'checked':''} style="width:22px;height:22px">Mostek z następną złączką</label>
+   <div class="f"><label>Uwagi</label><input id="ztN" value="${esc(t.n||'')}" placeholder="np. przez stycznik K1, zapas"></div>
+   ${max>1?`<div class="f"><label>Wypełnij od razu kolejne zaciski tym samym kablem</label><select id="ztM"><option value="0">nie – tylko ten zacisk</option><option value="2">2 zaciski: L, N</option><option value="3">3 zaciski: L, N, PE</option>${max>=5?'<option value="5">5 zacisków: L1, L2, L3, N, PE</option>':''}<option value="x">kilka zacisków bez żył (sterowanie)…</option></select></div>`:''}
+   <div class="bar"><button class="btn p" id="ztOk">Zapisz</button><button class="btn" id="ztNo">Anuluj</button>${zlUsed(t)?'<button class="btn d" id="ztX">Wyczyść</button>':''}${max>1?'<button class="btn" id="ztNx">Zapisz i następny ▶</button>':''}</div>`;
+  $('ov').classList.add('on');
+  $('ztNo').onclick=closeDlg;
+  if($('ztX'))$('ztX').onclick=()=>{delete x.t[k];save();closeDlg();renderZl();renderPrint();};
+  const put=()=>{const b={d:$('ztD').value.trim(),c:$('ztC').value.trim(),z:$('ztZ').value,o:$('ztO').value,n:$('ztN').value.trim(),br:$('ztB').checked};
+    Object.keys(b).forEach(q=>{if(!b[q])delete b[q];});
+    let m=$('ztM')?$('ztM').value:'0';let zs=null;
+    if(m==='2')zs=['L','N'];else if(m==='3')zs=['L','N','PE'];else if(m==='5')zs=['L1','L2','L3','N','PE'];
+    else if(m==='x'){const q=+prompt('Ile kolejnych zacisków (razem z tym)?','4');if(q>1)zs=Array(Math.min(q,max)).fill(b.z||'S');}
+    if(zs){zs.slice(0,max).forEach((z,j)=>{const c={...b,z};if(j<zs.length-1&&b.br)c.br=true;else if(j)delete c.br;x.t[k+j]=c;});return zs.slice(0,max).length;}
+    if(Object.keys(b).length)x.t[k]=b;else delete x.t[k];return 1;};
+  $('ztOk').onclick=()=>{put();save();closeDlg();renderZl();renderPrint();};
+  if($('ztNx'))$('ztNx').onclick=()=>{const n=put();save();renderZl();renderPrint();const nk=k+n;if(zlNums(x).includes(nk))zlTDlg(i,nk);else closeDlg();};
+  setTimeout(()=>{try{$('ztD').focus();}catch(e){}},50);
+}
+function zlPrintHtml(){
+  const L=ZLS();if(!L.length)return '';
+  let h=`<div class="pt">Złączki (listwy zaciskowe)</div>`;
+  L.forEach(x=>{h+=`<p style="margin:6px 0 2px"><b>Listwa ${esc(x.name)}</b>${x.desc?' – '+esc(x.desc):''}</p><table class="tb"><tr><th>Nr</th><th>Żyła</th><th>Kabel</th><th>Co podpięte</th><th>Obwód</th><th>Uwagi</th></tr>`;
+    zlNums(x).forEach(k=>{const t=zlT(x,k);if(!zlUsed(t))return;const it=t.o&&byId(t.o);
+      h+=`<tr><td><b>${k}</b></td><td>${esc(t.z||'')}</td><td>${esc(t.c||'')}</td><td>${esc(zlDesc(t))}</td><td>${it?esc(C.lab[it.id]+' '+rating(it)):''}</td><td>${esc(t.n||'')}${t.br?(t.n?'; ':'')+'mostek z '+(k+1):''}</td></tr>`;});
+    h+='</table>';});
+  return h;
 }
 function itRow(it){
   const p=C.ph[it.id]||'';
@@ -943,14 +1032,15 @@ function renderPrint(){
     strip+='</div>';
   });
   const ord=P.layout.flat().map(byId);
-  let tab=`<div class="pt">Tabela obwodów</div><table class="tb"><tr><th>Ozn.</th><th>Obwód / aparat</th><th>Zabezpieczenie</th><th>Przewód</th><th>Faza</th><th>RCD</th></tr>`;
-  ord.forEach(it=>{tab+=`<tr><td><b>${esc(C.lab[it.id])}</b></td><td>${esc(it.name||KIND[it.kind].n)}${it.note?'<br><small>'+esc(it.note)+'</small>':''}</td><td>${esc(rating(it))} ${poleTxt(it)}</td><td>${it.cable?esc(it.cable)+' mm²':''}${it.len?', '+esc(it.len)+' m':''}</td><td>${C.ph[it.id]||''}</td><td>${it.rcd&&byId(it.rcd)?esc(C.lab[it.rcd]):''}</td></tr>`;});
+  let tab=`<div class="pt">Tabela obwodów</div><table class="tb"><tr><th>Ozn.</th><th>Obwód / aparat</th><th>Zabezpieczenie</th><th>Przewód</th><th>Faza</th><th>RCD</th>${ZLS().length?'<th>Złączki</th>':''}</tr>`;
+  ord.forEach(it=>{tab+=`<tr><td><b>${esc(C.lab[it.id])}</b></td><td>${esc(it.name||KIND[it.kind].n)}${it.note?'<br><small>'+esc(it.note)+'</small>':''}</td><td>${esc(rating(it))} ${poleTxt(it)}</td><td>${it.cable?esc(it.cable)+' mm²':''}${it.len?', '+esc(it.len)+' m':''}</td><td>${C.ph[it.id]||''}</td><td>${it.rcd&&byId(it.rcd)?esc(C.lab[it.rcd]):''}</td>${ZLS().length?`<td>${esc(zlOfItem(it.id))}</td>`:''}</tr>`;});
   tab+='</table>'+(P.note?`<p style="font-size:10pt"><b>Zasilanie / uwagi:</b> ${esc(P.note)}</p>`:'');
   const sch=`<div class="pt">Schemat jednokreskowy (uproszczony)</div><div class="sch">${schematic()}</div>`;
   let h=head;
-  if(what==='all')h+=strip+tab+'<div class="pb"></div>'+head+sch;
-  else if(what==='strip')h+=strip;else if(what==='tab')h+=tab;else h+=sch;
-  if(!P.items.length)h=head+'<p class="mut">Brak aparatów.</p>';
+  const zl=zlPrintHtml();
+  if(what==='all')h+=strip+tab+'<div class="pb"></div>'+head+sch+(zl?'<div class="pb"></div>'+head+zl:'');
+  else if(what==='strip')h+=strip;else if(what==='tab')h+=tab;else if(what==='zl')h+=zl||'<p class="mut">Brak złączek.</p>';else h+=sch;
+  if(!P.items.length&&!(what==='zl'&&zl))h=head+'<p class="mut">Brak aparatów.</p>';
   $('printArea').innerHTML=h;
 }
 function schematic(){
@@ -3342,6 +3432,7 @@ function shopGen(){
   P.boards.forEach(b=>{
     if(b.items.length)add('Rozdzielnice',`Obudowa rozdzielnicy ${b.rows}×${b.mpr} mod. (${b.name})`,1,'szt.');
     b.items.forEach(it=>{const [g,n]=key(it);add(g,n,1,'szt.');});
+    (b.zl||[]).forEach(x=>{const t=x.t||{};let u=0;Object.keys(t).forEach(k=>{if(t[k].z==='PE')add('Rozdzielnice','Złączka szynowa PE (żółto-zielona)',1,'szt.');else if(t[k].z==='N')add('Rozdzielnice','Złączka szynowa N (niebieska)',1,'szt.');else u++;});const rest=(+x.n||0)-Object.keys(t).filter(k=>['PE','N'].includes(t[k].z)).length;if(rest>0)add('Rozdzielnice','Złączka szynowa (szara)',rest,'szt.');add('Rozdzielnice','Ścianka końcowa + uchwyty do listwy złączek',1,'kpl.');});
   });
   if(P.ampio)P.ampio.mods.filter(m=>!(+m.din>0)).forEach(m=>add('Ampio',m.type,1,'szt.'));
   (P.plans||[]).forEach(pl=>(pl.marks||[]).forEach(m=>{const sy=SYM[m.t];if(sy&&m.t!=='zasl')add('Osprzęt – '+SYS[sy[1]].n,sy[0],1,'szt.');}));
