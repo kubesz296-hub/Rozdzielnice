@@ -367,7 +367,7 @@ body.plfs #plVP{position:fixed;inset:0;height:auto;min-height:0;z-index:15;borde
       <div class="bar" style="margin-top:0">
         <select id="plSel" style="flex:1;min-width:120px;font:inherit;padding:9px;border:1px solid var(--line);border-radius:10px"></select>
         <button class="btn" id="plNew">+ Rzut</button><input type="file" id="plFile" accept="application/pdf,image/*" hidden>
-        <button class="btn" id="plCfg">⚙</button>
+        <button class="btn" id="plRen" title="Zmień nazwę rzutu">✏️</button><button class="btn" id="plCfg" title="Ustawienia rzutu">⚙</button>
       </div>
       <div id="plEmpty" class="card mut">Wczytaj projekt jako <b>PDF</b> albo <b>zdjęcie</b> (JPG/PNG). Plik DWG najpierw wyeksportuj do PDF (np. w darmowym DWG TrueView albo w programie projektanta).</div>
       <div id="plUI">
@@ -2307,7 +2307,7 @@ async function renderPlan(keepView){
   const ps=plans();
   $('plSel').innerHTML=ps.map(p=>`<option value="${p.id}" ${p.id===PL?'selected':''}>${esc(p.name)}</option>`).join('')||'<option>— brak rzutów —</option>';
   const pl=curPlan();
-  $('plEmpty').style.display=pl?'none':'';$('plUI').style.display=pl?'':'none';$('plCfg').style.display=pl?'':'none';
+  $('plEmpty').style.display=pl?'none':'';$('plUI').style.display=pl?'':'none';$('plCfg').style.display=pl?'':'none';$('plRen').style.display=pl?'':'none';
   if(!pl){return;}
   $('plLayers').innerHTML=Object.keys(SYS).map(k=>`<button class="chip ${LAY[k]?'on':''}" data-lay="${k}"><span class="sw" style="background:${SYS[k].col}"></span>${SYS[k].n}</button>`).join('');
   if(!SYM[$('plSym').value]||SYM[$('plSym').value][1]!==INS_SYS)$('plSym').value=Object.keys(SYM).find(t=>SYM[t][1]===INS_SYS);
@@ -2599,9 +2599,20 @@ async function handlePlanFile(f){
   }
 }
 $('plSel').onchange=()=>{PL=$('plSel').value;RT=null;MOVE=null;AIM=null;renderPlan();};
+$('plRen').onclick=()=>{
+  const pl=curPlan();if(!pl)return;
+  $('dlg').innerHTML=`<h3>Nazwa rzutu</h3><div class="f"><input id="prN" value="${esc(pl.name)}" placeholder="np. Parter, Piętro, Garaż"></div>
+   <div class="chips" style="margin-bottom:8px">${['Parter','Piętro','Poddasze','Piwnica','Garaż','Elewacja'].map(n=>`<button class="chip" type="button" data-prn="${n}">${n}</button>`).join('')}</div>
+   <div class="bar"><button class="btn p" id="prOk">Zapisz</button><button class="btn" id="prNo">Anuluj</button></div>`;
+  $('ov').classList.add('on');
+  $('dlg').querySelectorAll('[data-prn]').forEach(b=>b.onclick=()=>{$('prN').value=b.dataset.prn;$('prN').focus();});
+  const ok=()=>{const v=$('prN').value.trim();if(v){pl.name=v;save();}closeDlg();renderPlan(true);};
+  $('prOk').onclick=ok;$('prN').onkeydown=e=>{if(e.key==='Enter')ok();};$('prNo').onclick=closeDlg;
+  setTimeout(()=>{try{$('prN').focus();$('prN').select();}catch(e){}},50);
+};
 $('plCfg').onclick=()=>{
   const pl=curPlan();if(!pl)return;
-  $('dlg').innerHTML=`<h3>Rzut</h3><div class="f"><label>Nazwa</label><input id="pcN" value="${esc(pl.name)}"></div>
+  $('dlg').innerHTML=`<h3>Ustawienia rzutu</h3><div class="f"><label>Nazwa rzutu</label><input id="pcN" value="${esc(pl.name)}"></div>
    <div class="f"><label>Wielkość symboli</label><input id="pcS" type="range" min="${Math.round(pl.w/300)}" max="${Math.round(pl.w/40)}" value="${pl.sz}"></div>
    <div class="f"><label>Skala (do długości kabli)</label><div class="bar" style="margin:0;align-items:center"><span class="mut">${pl.scale?'1 m = '+Math.round(pl.scale)+' px':'nie ustawiona'}</span><button class="btn sm" type="button" id="pcCal">📏 Ustaw skalę</button></div></div>
    <div class="f"><label>Wyblaknięcie tła (żeby Twoje symbole były wyraźniejsze)</label><input id="pcB" type="range" min="15" max="100" value="${Math.round((pl.bg||1)*100)}"></div>
