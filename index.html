@@ -2485,7 +2485,10 @@ function alDef(t){
   let mp={};if(SYM[t]&&SYM[t][1]==='am'&&P.ampio){const ms=P.ampio.mods||[];const b=(ms.filter(x=>x.bus&&Object.values(x.bus).some(Boolean)).slice(-1)[0]||{}).bus||{};const o=(ms.filter(x=>x.ow&&Object.values(x.ow).some(Boolean)).slice(-1)[0]||{}).ow||{};
     mp=t==='ts'?{'+ (VCC)':o.v,'GND':o.g,'DATA (1-Wire)':o.d}:{'+12V':b.p,'GND':b.g,'CAN H':b.h,'CAN L':b.l};}
   return (AL_TERM[t]||[]).map(n=>({n,w:mp[n]||''}));}
-function alRow(r,i){const w=wc(r.w);return `<div class="alr dk" data-al="${i}"><input data-k="n" value="${esc(r.n||'')}" placeholder="zacisk, np. +12V"><span class="wd" style="background:${w?w[2]:'transparent'}"></span><select data-k="w"><option value="">— kolor —</option>${WIRES.map(x=>`<option value="${x[0]}" ${x[0]===r.w?'selected':''}>${x[1]}</option>`).join('')}</select><button type="button" class="btn sm d" data-alx="${i}">✕</button><div class="alto"><span>→ łączę z</span><input data-k="d" list="alDs" value="${esc(r.d||'')}" placeholder="np. AUX centrali, Z3, MINOC IN2"></div></div>`;}
+const rW=r=>[r.w,r.w2].filter(k=>wc(k));
+const rWTxt=r=>rW(r).map(k=>wc(k)[1]).join(' + ')||'—';
+const rWSw=r=>rW(r).map(k=>`<span class="wd" style="background:${wc(k)[2]}"></span>`).join('');
+function alRow(r,i){const w=wc(r.w);return `<div class="alr dk" data-al="${i}"><input data-k="n" value="${esc(r.n||'')}" placeholder="zacisk, np. +12V"><span class="wd" style="background:${w?w[2]:'transparent'}"></span><select data-k="w"><option value="">— kolor —</option>${WIRES.map(x=>`<option value="${x[0]}" ${x[0]===r.w?'selected':''}>${x[1]}</option>`).join('')}</select><button type="button" class="btn sm d" data-alx="${i}">✕</button><div class="alto"><span>+ razem z</span><select data-k="w2" style="flex:1"><option value="">— (jedna żyła) —</option>${WIRES.map(x=>`<option value="${x[0]}" ${x[0]===r.w2?'selected':''}>${x[1]}</option>`).join('')}</select></div><div class="alto"><span>→ łączę z</span><input data-k="d" list="alDs" value="${esc(r.d||'')}" placeholder="np. AUX centrali, Z3, MINOC IN2"></div></div>`;}
 const AL_TO={al:['AUX (+12V centrali)','COM centrali','TMP centrali','KPD (+12V manipulatora)','CKM','DTM','CKE','DTE','+SA','+SO','OUT1','OUT2'],
  pz:['Linia dozorowa +','Linia dozorowa −','do następnej czujki +','do następnej czujki −','EOL','+24V centrali','0V centrali'],
  kd:['+12V zasilacza','GND zasilacza','D0 kontrolera','D1 kontrolera','LED kontrolera','BUZ kontrolera','przekaźnik NO','przekaźnik COM','przekaźnik NC','EXIT kontrolera'],
@@ -2503,7 +2506,7 @@ function alSection(m,wr){
    <div id="alW">${wr.map(alRow).join('')}</div>
    <div class="bar" style="margin:4px 0 8px"><button class="btn sm" type="button" id="alAdd">+ zacisk</button><button class="btn sm" type="button" id="alPrev">⟲ Jak w poprzednim</button><button class="btn sm" type="button" id="alStd">Typowe zaciski</button></div></div>`;
 }
-function alWiresTxt(m){return (m.wr||[]).filter(r=>r.w||r.n||r.d).map(r=>(r.n||'?')+' – '+(wc(r.w)?wc(r.w)[1]:'—')+(r.d?' → '+r.d:'')).join(', ');}
+function alWiresTxt(m){return (m.wr||[]).filter(r=>r.w||r.n||r.d).map(r=>(r.n||'?')+' – '+rWTxt(r)+(r.d?' → '+r.d:'')).join(', ');}
 function psuSection(m){
   const st=stripsOfPsu(m.id);const P=st.reduce((a,x)=>a+(x.c.P||0),0);const us=[...new Set(st.map(x=>x.c.u))];
   return `<div class="boxs"><div class="shg" style="margin-top:4px">🔌 Zasilacz LED</div>
@@ -2553,7 +2556,7 @@ function renderPlanSum(){
 // zestawienie alarmu: co jest pod którym wejściem centrali
 function alarmList(sys){const multi=plans().length>1;const L=[];plans().forEach(pl=>(pl.marks||[]).forEach(m=>{if(isAl(m.t)&&(!sys||SYM[m.t][1]===sys))L.push({m,pl,multi});}));
   const z=x=>(x.m.wz||'').trim();L.sort((a,b)=>(!z(a))-(!z(b))||z(a).localeCompare(z(b),'pl',{numeric:true})||(a.m.lab||'').localeCompare(b.m.lab||'','pl',{numeric:true}));return L;}
-function alWireHtml(m){return (m.wr||[]).filter(r=>r.n||r.w||r.d).map(r=>{const w=wc(r.w);return `<span>${w?`<span class="wd" style="background:${w[2]}"></span>`:''}${esc(r.n||'?')}${w?'':' –'}${r.d?' → <b>'+esc(r.d)+'</b>':''}</span>`;}).join('<br>');}
+function alWireHtml(m){return (m.wr||[]).filter(r=>r.n||r.w||r.d).map(r=>{const w=rW(r).length;return `<span>${rWSw(r)}${esc(r.n||'?')}${w?'':' –'}${r.d?' → <b>'+esc(r.d)+'</b>':''}</span>`;}).join('<br>');}
 function alarmSumHtml(){return Object.keys(WR_SYS).map(alarmSumSys).join('');}
 function alarmSumSys(sys){
   const L=alarmList(sys);if(!L.length)return '';const S=WR_SYS[sys];
@@ -2891,7 +2894,7 @@ function mkDlg(m){
     bindX();
   };
   bindBox();
-  const readAl=()=>{if(!$('alW'))return;E.wr=[...$('alW').querySelectorAll('[data-al]')].map(r=>({n:r.querySelector('[data-k=n]').value.trim(),w:r.querySelector('[data-k=w]').value,d:(r.querySelector('[data-k=d]')||{value:''}).value.trim()}));};
+  const readAl=()=>{if(!$('alW'))return;E.wr=[...$('alW').querySelectorAll('[data-al]')].map(r=>({n:r.querySelector('[data-k=n]').value.trim(),w:r.querySelector('[data-k=w]').value,d:(r.querySelector('[data-k=d]')||{value:''}).value.trim(),w2:(r.querySelector('[data-k=w2]')||{value:''}).value}));};
   const drawAl=()=>{$('alW').innerHTML=E.wr.map(alRow).join('');bindAlRows();};
   const bindAlRows=()=>{
     $('alW').querySelectorAll('[data-alx]').forEach(b=>b.onclick=()=>{readAl();E.wr.splice(+b.dataset.alx,1);drawAl();});
@@ -2918,7 +2921,7 @@ function mkDlg(m){
   bindPh();
   $('mkOk').onclick=()=>{m.t=$('mkT').value;m.obw=['el','led'].includes(SYM[m.t][1])?$('mkO').value:'';m.lab=$('mkL').value.trim();m.note=$('mkN').value.trim();if($('mkA'))m.amp=$('mkA').value;
     if(BOX_T.includes(m.t)&&$('bxH')){readCab();m.cab=E.cab.filter(c=>c.t||c.d);m.h=$('bxH').value.trim();m.bd=$('bxD').value.trim();m.con=$('bxCon').value.trim();}
-    if(isAl(m.t)&&$('alW')){readAl();m.wr=E.wr.filter(r=>r.n||r.w||r.d).map(r=>{if(!r.d)delete r.d;return r;});m.wc=$('alC').value.trim();m.wz=$('alZ').value.trim();if(m.t==='eks'&&$('alXs')){m.exps=[...$('alXs').querySelectorAll('[data-xe]:checked')].map(c=>c.dataset.xe);delete m.exp;m.box=$('alO').value.trim();}}
+    if(isAl(m.t)&&$('alW')){readAl();m.wr=E.wr.filter(r=>r.n||r.w||r.d).map(r=>{if(!r.d)delete r.d;if(!r.w2)delete r.w2;return r;});m.wc=$('alC').value.trim();m.wz=$('alZ').value.trim();if(m.t==='eks'&&$('alXs')){m.exps=[...$('alXs').querySelectorAll('[data-xe]:checked')].map(c=>c.dataset.xe);delete m.exp;m.box=$('alO').value.trim();}}
     if(m.t==='zasl'&&$('zW')){m.pw=$('zW').value.trim();m.pu=$('zU').value;}
     if(ROT_T[m.t]!=null)m.rot=(rot%360+360)%360;if($('mkFov')){m.fov=+$('mkFov').value;m.zas=+$('mkZas').value;}
     m.ph=E.ph.slice();save();closeDlg();renderPlan(true);};
@@ -2968,7 +2971,7 @@ function planBoxTable(pl){
   if(bx.length)h+=`<div style="page-break-before:always"></div><b style="font-size:10pt">Opis puszek – ${esc(pl.name)}</b><table><tr><th>Puszka</th><th>Typ / wys.</th><th>Przewody</th><th>Połączenia</th></tr>${bx.map(m=>`<tr><td><b>${esc(m.lab||'')}</b> ${esc(markLabel(m).replace(m.lab||'',''))}</td><td>${esc([m.bd,m.h?'h='+m.h+' cm':''].filter(Boolean).join(', '))}</td><td>${(m.cab||[]).map(c=>esc(c.t+(c.d?' – '+c.d:''))).join('<br>')}</td><td style="white-space:pre-wrap">${esc(m.con||'')}</td></tr>`).join('')}</table>`;
   Object.keys(WR_SYS).forEach(sys=>{
   const al=alarmList(sys).filter(x=>x.pl===pl).map(x=>x.m).filter(m=>(m.wr||[]).some(r=>r.w)||m.wc||m.wz||markExps(m).length);
-  if(al.length)h+=`<b style="font-size:10pt;display:block;margin-top:3mm">${WR_SYS[sys].pr}</b><table><tr><th>${WR_SYS[sys].z}</th><th>Element</th><th>Przewód</th><th>Zaciski → kolory</th><th>Uwagi</th></tr>${al.map(m=>`<tr><td><b>${esc(m.t==='eks'?expTxt(m):m.wz||'')}</b></td><td><b>${esc(m.lab||'')}</b> ${esc(SYM[m.t][0])}</td><td>${esc(m.wc||'')}</td><td>${(m.wr||[]).filter(r=>r.n||r.w||r.d).map(r=>`${wc(r.w)?`<span class="wd" style="background:${wc(r.w)[2]}"></span>`:''}${esc((r.n||'?')+' – '+(wc(r.w)?wc(r.w)[1]:'—'))}${r.d?' → <b>'+esc(r.d)+'</b>':''}`).join('<br>')}</td><td>${esc(m.note||'')}</td></tr>`).join('')}</table>`;});
+  if(al.length)h+=`<b style="font-size:10pt;display:block;margin-top:3mm">${WR_SYS[sys].pr}</b><table><tr><th>${WR_SYS[sys].z}</th><th>Element</th><th>Przewód</th><th>Zaciski → kolory</th><th>Uwagi</th></tr>${al.map(m=>`<tr><td><b>${esc(m.t==='eks'?expTxt(m):m.wz||'')}</b></td><td><b>${esc(m.lab||'')}</b> ${esc(SYM[m.t][0])}</td><td>${esc(m.wc||'')}</td><td>${(m.wr||[]).filter(r=>r.n||r.w||r.d).map(r=>`${rWSw(r)}${esc((r.n||'?')+' – '+rWTxt(r))}${r.d?' → <b>'+esc(r.d)+'</b>':''}`).join('<br>')}</td><td>${esc(m.note||'')}</td></tr>`).join('')}</table>`;});
   const leds=(pl.routes||[]).filter(r=>r.sys==='led');
   if(leds.length)h+=`<b style="font-size:10pt;display:block;margin-top:3mm">Taśmy LED</b><table><tr><th>Taśma</th><th>Długość</th><th>Moc</th><th>Zasilacz</th><th>Profil</th><th>Uwagi</th></tr>${leds.map(r=>{const L=ledDef(r),c=ledCalc(pl,r);const z=L.zas&&plans().flatMap(p=>p.marks||[]).find(m=>m.id===L.zas);return `<tr><td>${esc(L.u+'V '+L.wpm+'W/m '+L.typ+' '+(L.k||'')+' '+L.ip)}</td><td>${c.len!=null?fm(c.len)+' m':''}</td><td>${c.P!=null?Math.round(c.P)+' W':''}</td><td>${z?esc((z.lab||'ZL')+(z.pw?' '+z.pw+' W':'')):'–'}</td><td>${esc(L.prof||'')}</td><td>${esc(r.lab||'')} ${esc(r.note||'')}</td></tr>`;}).join('')}</table>`;
   if(rts.length)h+=`<b style="font-size:10pt;display:block;margin-top:3mm">Trasy kabli</b><table><tr><th>Instalacja</th><th>Przewód</th><th>Obwód</th><th>Długość</th><th>Uwagi</th></tr>${rts.map(r=>{const t=routeTotal(pl,r);return `<tr><td>${RT_SYS[r.sys]}</td><td>${esc(r.lab||'')}</td><td>${r.obw&&C.glab[r.obw]?esc(C.glab[r.obw]):''}</td><td>${t!=null?fm(t)+' m':''}</td><td>${esc(r.note||'')}</td></tr>`;}).join('')}</table>`;
