@@ -2164,7 +2164,7 @@ const SYM={
   cam:['Kamera','tv','tri','CAM','CAM'],nvr:['Rejestrator NVR','tv','box','NVR','N'],lan:['Gniazdo LAN','tv','box','RJ','L'],ap:['Access point','tv','circ','AP','AP'],
   czy:['Czytnik','kd','box','CZ','CZ'],zw:['Zwora / elektrozaczep','kd','box','ZW','ZW'],ppw:['Przycisk wyjścia','kd','box','PW','PW'],dom:['Domofon / wideo','kd','box','DOM','DOM'],
   ocz:['Oczko / downlight','led','x',''],spot:['Spot / reflektor','led','x',''],led:['Oprawa liniowa LED','led','x',''],zasl:['Zasilacz LED','led','x','','ZL'],stl:['Sterownik / ściemniacz LED','led','x','','SL'],czl:['Czujnik ruchu (schody LED)','led','x','','CR'],
-  dot:['Panel Ampio DOT','am','box','DOT','DOT'],amod:['Moduł Ampio (puszka)','am','box','A','A'],ts:['Czujnik temp.','am','circ','t°','TS']
+  dot:['Panel Ampio DOT','am','box','DOT','DOT'],amod:['Moduł Ampio (puszka)','am','box','A','A'],ts:['Czujnik temp.','am','circ','t°','TS'],msens:['Czujka ruchu / jasności Ampio','am','tri','M','MS'],amk:['Kontaktron (wejście modułu)','am','box','K','KA'],amzal:['Czujnik zalania','am','circ','W','ZA'],amdym:['Czujka dymu (wejście modułu)','am','circ','D','DA']
 };
 const RT_SYS={led:'Taśma LED',el:'230 V',al:'Alarm',pz:'Ppoż.',tv:'LAN / CCTV',kd:'Kontrola dostępu',am:'Magistrala CAN'};
 const CIRC_COL=['#e11d48','#2563eb','#16a34a','#d97706','#7c3aed','#0891b2','#be185d','#65a30d','#ea580c','#4f46e5','#0d9488','#a16207','#9333ea','#dc2626','#0284c7','#15803d'];
@@ -2220,6 +2220,10 @@ function symDraw(t,c){ // rysunek w jednostkach (ok. -1..1), c = kolor
     case 'odb': return box(1.8,1.3)+tx(0,0,'M',0.8);
     case 'rg': return box(2.2,1.3)+`<path d="M-1.1 0.65 L1.1 -0.65 L1.1 0.65 Z" ${F}/>`;
     case 'pir': return `<path d="M-0.35 -0.35 L1.15 -1.15 M-0.35 0.35 L1.15 1.15" ${N} stroke-dasharray="0.25 0.18"/><path d="M0.55 -0.55 A0.78 0.78 0 0 1 0.55 0.55" ${N}/><path d="M0.95 -0.95 A1.34 1.34 0 0 1 0.95 0.95" ${N} stroke-dasharray="0.25 0.18"/><rect x="-0.55" y="-0.4" width="0.55" height="0.8" rx="0.08" ${W}/>`; // patrzy w prawo (obrót m.rot)
+    case 'msens': return `<path d="M-0.35 -0.35 L1.15 -1.15 M-0.35 0.35 L1.15 1.15" ${N} stroke-dasharray="0.25 0.18"/><path d="M0.55 -0.55 A0.78 0.78 0 0 1 0.55 0.55" ${N}/><rect x="-0.75" y="-0.5" width="0.75" height="1" rx="0.1" ${W}/>`+tx(-0.37,0.03,'A',0.55);
+    case 'amk': return box(1.9,1.1)+tx(0,0.03,'K',0.85);
+    case 'amzal': return `<circle r="0.95" ${W}/><path d="M0 -0.6 C0.35 -0.1 0.45 0.15 0.45 0.3 A0.45 0.45 0 0 1 -0.45 0.3 C-0.45 0.15 -0.35 -0.1 0 -0.6 Z" ${F}/>`;
+    case 'amdym': return `<circle r="0.95" ${W}/><circle cx="-0.32" cy="0.22" r="0.17" ${F}/><circle cx="0.32" cy="0.22" r="0.17" ${F}/><circle cx="0" cy="-0.3" r="0.17" ${F}/>`;
     case 'kon': return box(1.9,1.1)+tx(0,0.03,'K',0.85);
     case 'eks': return box(2.2,1.4)+tx(0,0.02,'EKS',0.6);
     case 'man': return box(1.7,1.7)+tx(0,0.05,'#',1.2);
@@ -2244,7 +2248,7 @@ function symDraw(t,c){ // rysunek w jednostkach (ok. -1..1), c = kolor
     default: return box(1.6,1.2)+tx(0,0,'?');
   }
 }
-const ROT_T={cam:0,pir:-90}; // symbole z kierunkiem: domyślny kąt (stopnie, 0 = w prawo)
+const ROT_T={cam:0,pir:-90,msens:-90}; // symbole z kierunkiem: domyślny kąt (stopnie, 0 = w prawo)
 const mkRot=m=>ROT_T[m.t]==null?0:(m.rot!=null?m.rot:ROT_T[m.t]);
 function camCone(m,r,c){ // pole widzenia kamery: kąt m.fov, długość m.zas (w jednostkach symbolu)
   const f=Math.min(359,+m.fov||90)*Math.PI/360,L=r*(+m.zas||8),x0=r*0.95;
@@ -2468,13 +2472,18 @@ function ledCalcHtml(pl,rt){
 const AL_TERM={pir:['+12V','COM (−)','NC 1 (alarm)','NC 2 (alarm)','TMP 1','TMP 2'],kon:['NC 1','NC 2','TMP 1','TMP 2'],
  man:['+KPD (+12V)','COM','CKM (zegar)','DTM (dane)'],syg:['+12V','COM','+SA (akust.)','+SO (opt.)','TMP 1','TMP 2'],cen:[],eks:['+12V','COM','CKE (zegar)','DTE (dane)','TMP 1','TMP 2'],
  dym:['Linia +','Linia −','Linia + (dalej)','Linia − (dalej)'],ciep:['Linia +','Linia −','Linia + (dalej)','Linia − (dalej)'],rop:['Linia +','Linia −','Linia + (dalej)','Linia − (dalej)'],sp:['+24V','0V'],cpp:[],
+ dot:['+12V','GND','CAN H','CAN L'],amod:['+12V','GND','CAN H','CAN L'],msens:['+12V','GND','CAN H','CAN L'],ts:['+ (VCC)','GND','DATA (1-Wire)'],amk:['IN (wejście modułu)','GND'],amzal:['+12V','GND','OUT → IN modułu'],amdym:['+12V','GND','NO/NC → IN modułu'],
  czy:['+12V','GND','D0 (Wiegand)','D1 (Wiegand)','LED','BUZ'],zw:['+12V','GND'],ppw:['NO','COM'],dom:['Magistrala 1','Magistrala 2','+ zasilanie','− zasilanie']};
 // systemy z opisem przewodów: alarm, ppoż., kontrola dostępu
 const WR_SYS={al:{z:'Wejście centrali / strefa',zp:'np. Z3, ekspander CA-64 E 1',h:'🚨 Alarm – co pod którym wejściem',pr:'Alarm – podłączenie elementów',k:'wejście',main:'cen',noz:['cen','eks','man']},
  pz:{z:'Linia dozorowa / adres',zp:'np. L1, L2/adr. 5',h:'🔥 Ppoż. – co na której linii',pr:'Ppoż. – podłączenie elementów',k:'linia',main:'cpp',noz:['cpp']},
+ am:{z:'Magistrala CAN / moduł i wejście',zp:'np. CAN 1, MINOC-4 IN2',h:'🏠 Ampio – podłączenie czujek i modułów',pr:'Ampio – podłączenie elementów',k:'magistrala / wejście',main:'',noz:[]},
  kd:{z:'Kontroler / przejście',zp:'np. KD1 drzwi wejściowe',h:'🔑 Kontrola dostępu – co do którego kontrolera',pr:'Kontrola dostępu – podłączenie elementów',k:'kontroler',main:'',noz:[]}};
 const isAl=t=>!!(SYM[t]&&WR_SYS[SYM[t][1]]);
-function alDef(t){return (AL_TERM[t]||[]).map(n=>({n,w:''}));}
+function alDef(t){
+  let mp={};if(SYM[t]&&SYM[t][1]==='am'&&P.ampio){const ms=P.ampio.mods||[];const b=(ms.filter(x=>x.bus&&Object.values(x.bus).some(Boolean)).slice(-1)[0]||{}).bus||{};const o=(ms.filter(x=>x.ow&&Object.values(x.ow).some(Boolean)).slice(-1)[0]||{}).ow||{};
+    mp=t==='ts'?{'+ (VCC)':o.v,'GND':o.g,'DATA (1-Wire)':o.d}:{'+12V':b.p,'GND':b.g,'CAN H':b.h,'CAN L':b.l};}
+  return (AL_TERM[t]||[]).map(n=>({n,w:mp[n]||''}));}
 function alRow(r,i){const w=wc(r.w);return `<div class="alr" data-al="${i}"><input data-k="n" value="${esc(r.n||'')}" placeholder="zacisk, np. +12V"><span class="wd" style="background:${w?w[2]:'transparent'}"></span><select data-k="w"><option value="">— kolor —</option>${WIRES.map(x=>`<option value="${x[0]}" ${x[0]===r.w?'selected':''}>${x[1]}</option>`).join('')}</select><button type="button" class="btn sm d" data-alx="${i}">✕</button></div>`;}
 function alSection(m,wr){
   return `<div class="boxs"><div class="shg" style="margin-top:4px">🎨 Przewody – zaciski i kolory</div>
